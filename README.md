@@ -1,8 +1,10 @@
 # StockFlow Pro — MERN Inventory & Order Management
 
-StockFlow is a small-business inventory and order workspace. The React front end (a restrained navy-and-blue interface with a text-only wordmark, native scrolling, accessible sheets and dialogs) talks to an Express API backed by MongoDB. Products, stock, orders and business settings live in the database. The browser keeps only harmless interface preferences.
+StockFlow is a small-business inventory and order workspace. The React front end (a navy interface with light and dark themes, native scrolling, accessible sheets and dialogs) talks to an Express API backed by MongoDB. Products, stock, orders and business settings live in the database. The browser keeps only harmless interface preferences.
 
-![Dashboard](docs/screenshots/dashboard.png)
+| Light | Dark |
+| --- | --- |
+| ![Today](docs/screenshots/dashboard.png) | ![Today, dark theme](docs/screenshots/dashboard-dark.png) |
 
 | Route | What it is |
 | --- | --- |
@@ -20,11 +22,13 @@ More screenshots are in [`docs/screenshots/`](docs/screenshots/), including the 
 
 ## Features
 
-- **Sign-in and roles.** Accounts are created by an admin; there is no public sign-up. Two roles share one workspace: **admin** and **staff**.
-- **Products.** Create, edit and delete, with server-side search, category and stock-status filters, sorting, pagination, grid or table view, and CSV export.
+- **Sign-in, sign-up and roles.** People can create their own account at `/register` (turn this off with `ALLOW_REGISTRATION=false`), or an admin creates it for them. The first account in an empty database becomes the admin; everyone who signs up after that joins as staff. Two roles share one workspace: **admin** and **staff**.
+- **Products.** Create, edit and delete, with server-side search, category and stock-status filters, sorting, pagination, shelf-tag or table view, and CSV export.
 - **Inventory.** One-tap −1 / +5 / +20 buttons, adjustments with a reason, low-stock alerts, and a per-product movement history showing who changed what and when.
 - **Orders.** Multi-item orders, the fulfillment path pending → processing → shipped → delivered, and cancellation that returns reserved stock.
-- **Dashboard and analytics.** Revenue, orders, customers, average order value, gross margin, inventory value, stock health, a six-month revenue chart, category mix and order pipeline, all calculated from database records.
+- **Today.** Orders to move forward and products to restock, with the actions in place, and the key figures.
+- **Analytics.** A six-month revenue chart, best month, average order value, gross margin, stock at retail, top sellers and revenue by category, all calculated from database records.
+- **Themes.** Light, dark or the system setting, from the top bar or Settings.
 - **Optimistic updates.** Changes appear immediately and are marked *Saving…* until the server confirms them. Failures undo only the change that failed.
 - **Tiered loading.** Nothing is shown for responses under 1 s, a content-shaped skeleton from 1–10 s, and after 10 s either real progress or an honest "time remaining unknown" state. There are no spinners and no silent fallback to sample data.
 
@@ -49,10 +53,15 @@ server/
 src/
   api/client.js       fetch wrapper (CSRF, idempotency keys, error kinds, retries)
   store/              useAuth (session), useStore (data + optimistic mutation tracking)
-  pages/              Landing, SignIn, Dashboard, Products, Inventory, Orders, Analytics, Settings
-  components/ui/      Dialog (native <dialog>: Modal, Sheet), toasts, loading states
-  lib/                routes (incl. the post-sign-in redirect guard), scrollLock
-tests/workspace.spec.js  Playwright end-to-end tests
+  features/           One folder per screen: landing, auth, today, orders, inventory, products, analytics, settings
+  shell/              Top bar, bottom bar, page head, account menu
+  ui/                 Shared components: Dialog, Field, Loading, Notice, Figures, ...
+  styles/             Design tokens (both themes), base, components, shell
+  lib/                routes (incl. the post-sign-in redirect guard), formatting, stock rules, scrollLock
+public/theme.js       Applies the saved theme before the first paint
+design-system/        The design system, documented
+video/                Remotion source of the landing page clip (its own package; not needed to run the app)
+tests/                Playwright end-to-end tests
 ```
 
 ---
@@ -85,6 +94,8 @@ Wait until `docker compose ps` shows the container as `healthy`. Data persists i
 
 **Option C — local `mongod`.** Run `mongod --replSet rs0 --dbpath <dir>`, then once in `mongosh` run `rs.initiate()`.
 
+**Option D — no install (built in).** `npm run dev` also runs `npm run dev:db`, which starts a single-node replica set from the MongoDB binary bundled with `mongodb-memory-server`, on the port in `MONGODB_URI` (data kept in `.data/mongo`). Use `MONGODB_URI=mongodb://127.0.0.1:27018/stockflow?replicaSet=rs0&directConnection=true`. Port 27018 avoids clashing with a standalone MongoDB Windows service on 27017, which cannot run transactions. If the port is already in use, or `MONGODB_URI` points at another host, the script does nothing.
+
 ### 3. Configure environment variables
 
 ```bash
@@ -101,6 +112,7 @@ cp .env.example .env
 | `LOGIN_RATE_LIMIT` | Failed sign-ins allowed per IP + email per 15 minutes (default 10) |
 | `CORS_ORIGINS` | Only if the UI is served from a different origin (comma-separated); leave empty otherwise |
 | `TRUST_PROXY` | Number of reverse proxies in front of the app (defaults to `1` in production) |
+| `ALLOW_REGISTRATION` | `true` (default) lets anyone create a staff account from the sign-up page. Set `false` for admin-created accounts only. |
 | `ALLOW_DEV_RESET` | `true` enables the admin "Reset to sample data" tool. Always off in production. |
 
 `.env` is git-ignored. No server secret is exposed to the browser bundle.
@@ -113,7 +125,7 @@ There is no public registration endpoint and no built-in credentials. Create the
 npm run create-admin -- --email you@example.com --name "Your Name"
 ```
 
-You are prompted for a password (at least 10 characters, input hidden). For scripts you can set `ADMIN_PASSWORD` in the environment instead. Running the command again for an existing email promotes that user to admin and resets the password. Further admin and staff accounts are created in **Settings → Team**.
+You are prompted for a password (at least 10 characters, input hidden). For scripts you can set `ADMIN_PASSWORD` in the environment instead. Running the command again for an existing email promotes that user to admin and resets the password. Further admin and staff accounts are created in **Settings → Team**, or by people signing up at `/register`. On an empty database you can skip this command: the first person to sign up becomes the admin.
 
 ### 5. (Optional) Load sample data — development only
 
@@ -137,7 +149,8 @@ This starts the API (`node --watch`, port 4000) and Vite (port 5173) together. O
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | API + Vite dev server together |
+| `npm run dev` | Dev database (if needed) + API + Vite dev server together |
+| `npm run dev:db` | Local replica-set MongoDB without Docker (data in `.data/mongo`) |
 | `npm run build` | Production build of the front end into `dist/` |
 | `npm start` | Production server: API and built front end on one origin (`PORT`) |
 | `npm test` | Backend and client-state regression tests (`test:api` + `test:unit`) |
@@ -174,7 +187,8 @@ This starts the API (`node --watch`, port 4000) and Vite (port 5173) together. O
 - optimistic rollback on a rejected change, and an idempotent retry after a dropped response (applied once);
 - loading tiers (no loader, skeleton, indeterminate state);
 - API errors with no sample-data fallback;
-- the mobile navigation drawer and no horizontal scrolling at 375 px.
+- the mobile bottom navigation and no horizontal scrolling at 375 px;
+- the theme default, the saved choice and no flash of the wrong theme.
 
 Install the browser once with `npx playwright install chromium`.
 
@@ -227,6 +241,8 @@ All endpoints are under `/api` and return JSON. Errors look like `{ "error": { "
 | Method & path | Role | Notes |
 | --- | --- | --- |
 | `POST /auth/login` | public | `{ email, password }`; rate limited; sets HTTP-only cookie |
+| `POST /auth/register` | public | `{ name, email, password }` (10+ chars); creates a staff account (admin if it is the first) and signs it in; rate limited per IP; 403 when `ALLOW_REGISTRATION=false` |
+| `GET /auth/options` | public | `{ registration }`: whether sign-up is open |
 | `POST /auth/logout` | any | Destroys the session |
 | `GET /auth/me` | signed in | Current user, permissions, CSRF token |
 | `GET /categories` · `POST /categories` | any · admin | |
@@ -268,7 +284,7 @@ Earlier builds stored everything in `localStorage` under `stockflow-storage` (an
 
 The import is validated and runs in one transaction. Categories are mapped by old id or name; products by old id, then SKU; orders by old id. Running it twice does nothing new: the same payload returns `409 ALREADY_IMPORTED`, and records that already exist are skipped. Imported stock becomes the opening balance, and imported orders are stored as historical (`stockReserved: false`), so they never deduct stock and cancelling them does not add stock back. The local copy is kept until you click **Remove local copy**.
 
-The app now keeps only interface preferences (sidebar state, default product layout) in `localStorage`, under `stockflow-ui-preferences`.
+The app now keeps only interface preferences (product layout under `stockflow-ui-preferences`, theme under `stockflow-theme`) in `localStorage`.
 
 ## Production deployment
 
@@ -282,7 +298,7 @@ NODE_ENV=production MONGODB_URI=... SESSION_SECRET=... PORT=8080 npm start
 
 - Use a replica set or Atlas for `MONGODB_URI`, and a strong `SESSION_SECRET` (32+ characters; startup fails otherwise).
 - Terminate HTTPS at your host or proxy. Secure cookies need HTTPS; set `TRUST_PROXY` to the number of proxies (default 1).
-- Create the first admin with `npm run create-admin` against the production database. Do **not** run `npm run seed` (it refuses in production) and leave `ALLOW_DEV_RESET` unset.
+- Create the first admin with `npm run create-admin` against the production database. Do **not** run `npm run seed` (it refuses in production) and leave `ALLOW_DEV_RESET` unset. Sign-up is open by default and gives new accounts staff access to the shared workspace; set `ALLOW_REGISTRATION=false` if only an admin should add people.
 - Health check: `GET /api/health`.
 
 This works on any Node host (Render, Railway, Fly.io, a VPS) with MongoDB Atlas.
@@ -310,5 +326,5 @@ Academic project.
 
 - **Scrolling is the browser's own.** The app used to run Lenis smooth scrolling over the whole page, which intercepted wheel input and replayed it over 1.2 s (and fought `html { scroll-behavior: smooth }`). It is removed; `node scripts/scroll-probe.mjs` measures wheel-to-scroll latency against the e2e server.
 - **Dialogs and sheets** use the native `<dialog>` element: the page behind is inert, Escape closes, focus returns to the control that opened it, and a reference-counted scroll lock (`src/lib/scrollLock.js`) is always released.
-- **Design tokens** live in `src/index.css` (`@theme`): navy canvas `#0a0e1a`, surfaces `#111827` / `#1a2236`, accent `#3b82f6`. Filled buttons use `#2563eb` so white labels meet WCAG AA. System fonts only.
-- **Landing page images** in `public/product/` are screenshots of the workspace with the e2e sample data, produced by `node server/scripts/screenshots.js`.
+- **Design tokens** for both themes live in `src/styles/tokens.css`; the system is documented in [`design-system/stockflow/MASTER.md`](design-system/stockflow/MASTER.md). `client-tests/contrast.test.js` fails when a colour pair drops below WCAG AA.
+- **Landing page images** in `public/product/` are screenshots of the workspace with the e2e sample data, in both themes, produced by `node server/scripts/screenshots.js`. The clip is rendered with `npm install && npm run render` in `video/`.

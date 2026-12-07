@@ -1,0 +1,80 @@
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Native scrolling only. The scrollbar is always there and its gutter reserved, so short pages
+       show no bare strip beside the top bar and the layout stays still when a dialog locks scroll. */
+    scroll-behavior: auto;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--border-strong) transparent;
+    /* Focus and #anchors never end up under the sticky top bar or the phone's bottom bar. */
+    scroll-padding: 5rem 0 6rem;
+    background: var(--bg);
+  }
+
+  html[data-scroll-locked] {
+    overflow: hidden;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-stretch: 78%;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a,
+  button,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  .masthead :focus-visible {
+    outline-color: var(--masthead-mark);
+  }
+
+  option {
+    background: var(--raised);
+    color: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorkspaceStore } from '../src/store/workspaceStore.js';
 import { apiRequest, ApiError, setCsrfToken, setUnauthorizedHandler, withRetry } from '../src/api/client.js';
-import { formatMoney, currencySymbol } from '../src/utils/currency.js';
+import { formatMoney, currencySymbol } from '../src/lib/format.js';
 
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const base = { id: 'product-1', name: 'Fixture', stock: 100, minStock: 10, version: 1, price: 1, status: 'active' };

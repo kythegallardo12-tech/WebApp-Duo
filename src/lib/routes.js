@@ -2,6 +2,7 @@
 export const ROUTES = {
   home: '/',
   signIn: '/signin',
+  register: '/register',
   app: '/app',
   products: '/app/products',
   inventory: '/app/inventory',

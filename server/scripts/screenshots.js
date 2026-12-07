@@ -33,9 +33,9 @@ async function signIn(page, who = 'admin') {
   await page.getByTestId('account-menu').waitFor();
 }
 
-// ── Landing page product images (1440×900 at 1.5×, JPEG) ──
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, colorScheme: 'dark' });
+// ── Landing page product images (1440×900 at 1.5×, JPEG), one set per theme ──
+for (const theme of ['light', 'dark']) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, colorScheme: theme });
   const page = await ctx.newPage();
   await signIn(page);
   // Public images should not show a test account name; the next /__e2e/reset restores it.
@@ -47,32 +47,28 @@ async function signIn(page, who = 'admin') {
       body: JSON.stringify({ name: 'Store Admin' }),
     });
   });
-  const product = async (name, url, ready) => {
-    await page.goto(`${base}${url}`);
-    await ready();
-    await page.mouse.move(0, 0);
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(productOut, `${name}.jpg`), type: 'jpeg', quality: 86 });
-    console.log('saved product', name);
+  const product = async (p, name, url, testId) => {
+    await p.goto(`${base}${url}`);
+    await p.getByTestId(testId).first().waitFor();
+    await p.mouse.move(0, 0);
+    await p.addStyleTag({ content: 'html { scrollbar-gutter: auto; overflow-y: auto }' }); // no empty strip in the picture
+    await p.waitForTimeout(800);
+    await p.screenshot({ path: path.join(productOut, `${name}-${theme}.jpg`), type: 'jpeg', quality: 86 });
+    console.log('saved product', name, theme);
   };
-  await product('dashboard', '/app', () => page.getByTestId('dashboard-stats').waitFor());
-  await product('inventory', '/app/inventory', () => page.getByTestId('inventory-row').first().waitFor());
-  await product('orders', '/app/orders', () => page.getByTestId('order-row').first().waitFor());
+  await product(page, 'dashboard', '/app', 'dashboard-stats');
+  await product(page, 'inventory', '/app/inventory', 'inventory-row');
   await ctx.close();
 
-  const mctx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: true, hasTouch: true });
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, colorScheme: theme, isMobile: true, hasTouch: true });
   const m = await mctx.newPage();
   await signIn(m);
-  await m.goto(`${base}/app`);
-  await m.getByTestId('dashboard-stats').waitFor();
-  await m.waitForTimeout(400);
-  await m.screenshot({ path: path.join(productOut, 'dashboard-mobile.jpg'), type: 'jpeg', quality: 86 });
-  console.log('saved product dashboard-mobile');
+  await product(m, 'dashboard-mobile', '/app', 'dashboard-stats');
   await mctx.close();
 }
 
 // ── README screenshots ──
-const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: 'light' });
 const page = await desktop.newPage();
 const shot = async (name, opts = {}) => {
   await page.waitForTimeout(500);
@@ -90,12 +86,15 @@ await page.getByLabel('Password', { exact: true }).fill('e2e-admin-password-123'
 await page.getByRole('button', { name: 'Sign in' }).click();
 await page.getByTestId('dashboard-stats').waitFor();
 await shot('dashboard');
+await page.emulateMedia({ colorScheme: 'dark' });
+await shot('dashboard-dark');
+await page.emulateMedia({ colorScheme: 'light' });
 
-await page.getByRole('link', { name: 'Products' }).click();
+await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
 await page.getByTestId('product-card').first().waitFor();
 await shot('products');
 
-await page.getByRole('link', { name: 'Inventory' }).click();
+await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
 await page.getByTestId('inventory-row').first().waitFor();
 await page.getByRole('button', { name: 'Add 5 units of Indoor Plant Set' }).click();
 await page.getByText('All changes saved').waitFor();
@@ -104,26 +103,28 @@ await page.getByTestId('movement-list').waitFor();
 await shot('inventory-history');
 await page.keyboard.press('Escape');
 
-await page.getByRole('link', { name: 'Orders' }).click();
+await page.getByRole('navigation').getByRole('link', { name: 'Orders' }).click();
 await page.getByTestId('order-row').first().waitFor();
 await page.getByRole('button', { name: 'New order' }).click();
 await page.getByLabel('Customer name').fill('Sample Customer');
 await page.getByLabel('Customer email').fill('customer@example.com');
 await page.getByLabel('Delivery address').fill('12 Example Street');
-await page.getByLabel('Product for line 1').selectOption({ label: 'Smart Watch Pro — $299.99 (75 in stock)' });
+await page.getByRole('button', { name: 'Product for line 1' }).click();
+await page.getByRole('option', { name: /Smart Watch Pro/ }).click();
 await page.getByRole('button', { name: 'Add item' }).click();
-await page.getByLabel('Product for line 2').selectOption({ label: 'Artisan Coffee Beans — $19.99 (300 in stock)' });
+await page.getByRole('button', { name: 'Product for line 2' }).click();
+await page.getByRole('option', { name: /Artisan Coffee Beans/ }).click();
 await page.getByLabel('Quantity for line 2').fill('2');
 await shot('order-create');
 await page.getByRole('button', { name: 'Create order' }).click();
 await page.getByText('Order created').waitFor();
 await shot('orders');
 
-await page.getByRole('link', { name: 'Analytics' }).click();
+await page.getByRole('navigation').getByRole('link', { name: 'Analytics' }).click();
 await page.getByText('Average order value').waitFor();
 await shot('analytics');
 
-await page.getByRole('link', { name: 'Settings' }).click();
+await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
 await page.getByRole('heading', { name: 'Team' }).waitFor();
 await shot('settings');
 
@@ -135,7 +136,7 @@ await m.goto(`${base}/app/inventory`);
 await m.getByTestId('inventory-row').first().waitFor();
 await m.waitForTimeout(500);
 await m.screenshot({ path: path.join(out, 'mobile-inventory.png') });
-await m.getByRole('button', { name: 'Open navigation' }).click();
+await m.getByRole('button', { name: 'More' }).click();
 await m.waitForTimeout(500);
 await m.screenshot({ path: path.join(out, 'mobile-nav.png') });
 console.log('saved mobile');

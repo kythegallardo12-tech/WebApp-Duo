@@ -65,7 +65,8 @@ export const issueCsrfToken = (session) => {
 };
 
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
-const EXEMPT = new Set(['/api/auth/login']);
+// No session exists yet for these, so there is no token to check.
+const EXEMPT = new Set(['/api/auth/login', '/api/auth/register']);
 
 export function csrfProtection(req, res, next) {
   if (SAFE.has(req.method) || EXEMPT.has(req.baseUrl + req.path)) return next();

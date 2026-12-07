@@ -36,7 +36,7 @@ test.describe('landing page and routes', () => {
     // Secondary action: in-page anchor to the features section.
     await page.getByRole('link', { name: 'See what’s included' }).click();
     await expect(page).toHaveURL(/#features$/);
-    await expect(page.getByRole('heading', { name: 'Products, stock and orders, connected' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Workspace features' })).toBeInViewport();
 
     // Primary action: the sign-in screen.
     await page.goto('/');
@@ -65,7 +65,7 @@ test.describe('landing page and routes', () => {
   test('signed-in visitors can still see the landing page, and /signin sends them to the workspace', async ({ page }) => {
     await page.goto('/signin');
     await fillSignIn(page);
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Inventory and order management for small teams' })).toBeVisible();
@@ -127,7 +127,7 @@ test.describe('sign-in form', () => {
     await expect(busy).toHaveAttribute('aria-busy', 'true');
     await page.getByLabel('Password', { exact: true }).press('Enter'); // a second submit is ignored
     release();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     expect(calls).toBe(1);
   });
 
@@ -166,7 +166,7 @@ test.describe('scrolling', () => {
 
   test('a mouse-wheel step scrolls the page immediately (no smooth-scroll controller)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Roles and permissions' })).toBeVisible();
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, 400);
@@ -176,7 +176,7 @@ test.describe('scrolling', () => {
   });
 
   test('closing a sheet or the mobile drawer leaves the page scrollable', async ({ page }) => {
-    await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
     const trigger = page.getByRole('button', { name: 'Add product' });
     await trigger.click();
     await expect(page.getByRole('dialog', { name: 'New product' })).toBeVisible();
@@ -188,11 +188,13 @@ test.describe('scrolling', () => {
     await expect(trigger).toBeFocused(); // focus returns to the control that opened it
 
     await page.setViewportSize({ width: 390, height: 700 });
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'More' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-scroll-locked', '');
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
     await expect(page.getByRole('heading', { name: 'Inventory' })).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-scroll-locked');
+    await expect(page.getByTestId('inventory-row').first()).toBeVisible();
     await page.keyboard.press('End');
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
   });

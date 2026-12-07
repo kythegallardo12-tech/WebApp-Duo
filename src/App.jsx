@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
-import Layout from './components/layout/Layout';
-import Wordmark from './components/brand/Wordmark';
-import ServerUnavailable from './components/ServerUnavailable';
-import LandingPage from './pages/LandingPage';
-import SignInPage from './pages/SignInPage';
-import DashboardPage from './pages/DashboardPage';
-import ProductsPage from './pages/ProductsPage';
-import InventoryPage from './pages/InventoryPage';
-import OrdersPage from './pages/OrdersPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import SettingsPage from './pages/SettingsPage';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import AppShell from './shell/AppShell';
+import { NotFound, ServerUnavailable } from './ui/MessagePage';
+import LandingPage from './features/landing/LandingPage';
+import SignInPage from './features/auth/SignInPage';
+import RegisterPage from './features/auth/RegisterPage';
+import TodayPage from './features/today/TodayPage';
+import ProductsPage from './features/products/ProductsPage';
+import InventoryPage from './features/inventory/InventoryPage';
+import OrdersPage from './features/orders/OrdersPage';
+import AnalyticsPage from './features/analytics/AnalyticsPage';
+import SettingsPage from './features/settings/SettingsPage';
 import useAuth from './store/useAuth';
 import useStore from './store/useStore';
 import { ROUTES, LEGACY_PATHS } from './lib/routes';
@@ -49,9 +49,7 @@ function ScrollManager() {
       }
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    // Only the path matters here; same-page #links are handled natively by the browser.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -60,7 +58,7 @@ function RequireAuth({ children }) {
   const status = useAuth((s) => s.status);
   const location = useLocation();
 
-  if (status === 'checking') return <div className="min-h-dvh bg-canvas" aria-busy="true" />;
+  if (status === 'checking') return <div className="min-h-dvh" aria-busy="true" />;
   if (status === 'offline') return <ServerUnavailable />;
   if (status !== 'signedIn') return <Navigate to={ROUTES.signIn} replace state={{ from: location }} />;
   return children;
@@ -71,23 +69,6 @@ function LegacyRedirect({ to }) {
   return <Navigate to={`${to}${search}${hash}`} replace />;
 }
 
-function NotFound() {
-  return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-6 p-6 text-center bg-canvas">
-      <Link to={ROUTES.home} className="text-xl rounded-md">
-        <Wordmark />
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Page not found</h1>
-        <p className="text-ink-2 mt-2">The address may be mistyped, or the page has moved.</p>
-      </div>
-      <Link to={ROUTES.home} className="btn btn-secondary">
-        Go to the home page
-      </Link>
-    </div>
-  );
-}
-
 function App() {
   return (
     <BrowserRouter>
@@ -96,16 +77,18 @@ function App() {
       <Routes>
         <Route path={ROUTES.home} element={<LandingPage />} />
         <Route path={ROUTES.signIn} element={<SignInPage />} />
+        <Route path={ROUTES.register} element={<RegisterPage />} />
+        <Route path="/signup" element={<LegacyRedirect to={ROUTES.register} />} />
         <Route path="/login" element={<LegacyRedirect to={ROUTES.signIn} />} />
         <Route
           path={ROUTES.app}
           element={
             <RequireAuth>
-              <Layout />
+              <AppShell />
             </RequireAuth>
           }
         >
-          <Route index element={<DashboardPage />} />
+          <Route index element={<TodayPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="orders" element={<OrdersPage />} />

@@ -106,7 +106,7 @@ export async function apiRequest(method, path, { body, headers = {}, idempotency
       details: e.details,
     });
     if (epoch !== sessionEpoch) throw superseded();
-    if (error.kind === 'auth' && !path.startsWith('/auth/login')) onUnauthorized?.(error);
+    if (error.kind === 'auth' && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) onUnauthorized?.(error);
     throw error;
   }
   if (epoch !== sessionEpoch) throw superseded();
@@ -143,6 +143,8 @@ const qs = (params = {}) => {
 
 export const api = {
   login: (email, password) => apiRequest('POST', '/auth/login', { body: { email, password } }),
+  register: (data) => apiRequest('POST', '/auth/register', { body: data }),
+  authOptions: () => apiRequest('GET', '/auth/options'),
   logout: () => apiRequest('POST', '/auth/logout', { body: {} }),
   me: () => apiRequest('GET', '/auth/me'),
 

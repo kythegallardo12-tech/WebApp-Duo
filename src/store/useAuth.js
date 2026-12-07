@@ -40,6 +40,16 @@ const useAuth = create((set, get) => ({
     return res.user;
   },
 
+  register: async ({ name, email, password }) => {
+    const seq = ++authRequestSeq;
+    const res = await api.register({ name, email, password });
+    if (seq !== authRequestSeq) return;
+    useStore.getState().resetWorkspace();
+    setCsrfToken(res.csrfToken);
+    set({ status: 'signedIn', user: res.user, features: res.features || {}, notice: null });
+    return res.user;
+  },
+
   logout: async () => {
     const seq = ++authRequestSeq;
     useStore.getState().resetWorkspace();

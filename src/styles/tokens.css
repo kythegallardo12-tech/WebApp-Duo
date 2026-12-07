@@ -1,0 +1,178 @@
+/*
+ * Shelf Tag design tokens. Documented in design-system/stockflow/MASTER.md.
+ * Every colour in the app comes from here; client-tests/contrast.test.js checks the pairs.
+ */
+:root {
+  color-scheme: light;
+
+  --bg: #f3f5f9;
+  --surface: #fcfdff;
+  --raised: #ffffff;
+  --sunken: #e4e9f1;
+  --hover: #e9edf5;
+
+  --text: #0f172a;
+  --muted: #506079;
+  --border: #d3dae6;
+  --border-strong: #aab6c9;
+  --control: #74839b;
+
+  --accent: #1e4fb8;
+  --accent-hover: #193f94;
+  --accent-press: #142f70;
+  --on-accent: #ffffff;
+  --accent-soft: #dde7fa;
+  --accent-text: #1e4fb8;
+
+  --success: #14693f;
+  --success-soft: #d9f0e3;
+  --warning: #855000;
+  --warning-soft: #faeccb;
+  --warning-mark: #b06e00;
+  --error: #b3261e;
+  --error-hover: #921c16;
+  --on-error: #ffffff;
+  --error-soft: #fbe3e1;
+  --info: #1e4fb8;
+  --info-soft: #dde7fa;
+
+  --masthead: #10204a;
+  --masthead-raised: #20356b;
+  --on-masthead: #ffffff;
+  --masthead-muted: #b6c5e6;
+  --masthead-mark: #8cb8fb;
+  --on-masthead-mark: #0a1430;
+
+  --chart: #7089bd;
+  --chart-latest: #1e4fb8;
+  --track: #d7dfeb;
+
+  --scrim: rgb(10 16 34 / 0.5);
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 12px 32px rgb(15 23 42 / 0.16);
+}
+
+/* Dark: deep navy, the original StockFlow canvas; higher layers are lighter instead of shadowed. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --raised: #1a2236;
+  --sunken: #070a13;
+  --hover: #182136;
+
+  --text: #f1f5f9;
+  --muted: #9dabc1;
+  --border: #253049;
+  --border-strong: #3c4a68;
+  --control: #72819c;
+
+  --accent: #6ea8fe;
+  --accent-hover: #93beff;
+  --accent-press: #5590ec;
+  --on-accent: #07122b;
+  --accent-soft: #172b52;
+  --accent-text: #8cb8fb;
+
+  --success: #6fd3a0;
+  --success-soft: #12352a;
+  --warning: #f0bd5c;
+  --warning-soft: #3a2c10;
+  --warning-mark: #f0bd5c;
+  --error: #f58b85;
+  --error-hover: #f8a8a3;
+  --on-error: #2b0808;
+  --error-soft: #421c22;
+  --info: #8cb8fb;
+  --info-soft: #172b52;
+
+  --masthead: #0d1733;
+  --masthead-raised: #1c2c57;
+  --on-masthead: #f1f5f9;
+  --masthead-muted: #a7b7d6;
+  --masthead-mark: #6ea8fe;
+  --on-masthead-mark: #07122b;
+
+  --chart: #4769a8;
+  --chart-latest: #6ea8fe;
+  --track: #2a3650;
+
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+}
+
+/* Only these names exist as utilities: Tailwind's own palette, type and radius scales are cleared. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-mark: var(--warning-mark);
+  --color-error: var(--error);
+  --color-masthead: var(--masthead);
+  --color-on-masthead: var(--on-masthead);
+  --color-masthead-raised: var(--masthead-raised);
+  --color-masthead-muted: var(--masthead-muted);
+  --color-masthead-mark: var(--masthead-mark);
+  --color-chart: var(--chart);
+  --color-chart-latest: var(--chart-latest);
+  --color-track: var(--track);
+}
+
+@theme {
+  --font-*: initial;
+  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.1;
+  --text-3xl: 2.375rem;
+  --text-3xl--line-height: 1.05;
+  --text-4xl: 3.25rem;
+  --text-4xl--line-height: 1;
+  --text-5xl: 4.75rem;
+  --text-5xl--line-height: 0.95;
+
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+
+  --shadow-*: initial;
+  --shadow-float: var(--shadow);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --container-page: 88rem;
+  --container-prose: 40rem;
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}

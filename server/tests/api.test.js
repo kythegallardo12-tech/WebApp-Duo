@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { execFileSync } from 'node:child_process';
 import { startDb, stopDb, makeApp, resetData, login, key, PASSWORD } from './helpers.js';
-import { Order, Product, InventoryMovement, IdempotencyRecord } from '../models/index.js';
+import { Order, Product, InventoryMovement, IdempotencyRecord, User } from '../models/index.js';
 
 let replSet;
 let app;
@@ -144,6 +144,77 @@ describe('authentication', () => {
     assert.equal((await old.get('/api/products')).status, 401);
     const fresh = await login(app, 'admin@test.local', password);
     assert.equal((await fresh.get('/api/products')).status, 200);
+  });
+});
+
+describe('registration', () => {
+  beforeEach(() => resetData({ seed: false }));
+
+  const signUp = (target, body) => request.agent(target).post('/api/auth/register').send(body);
+
+  test('register creates a staff account, signs it in and the password works afterwards', async () => {
+    const agent = request.agent(app);
+    const res = await agent.post('/api/auth/register').send({ name: 'New Person', email: ' New@Test.Local ', password: 'long-enough-pass' });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.user.email, 'new@test.local');
+    assert.equal(res.body.user.role, 'staff');
+    assert.ok(res.body.csrfToken);
+    assert.equal(res.body.user.passwordHash, undefined);
+    assert.equal(res.body.features.registration, true);
+    // The new session is live and its CSRF token is accepted.
+    assert.equal((await agent.get('/api/auth/me')).body.user.email, 'new@test.local');
+    assert.equal((await agent.get('/api/products')).status, 200);
+    assert.equal((await agent.post('/api/auth/logout').set('X-CSRF-Token', res.body.csrfToken).send({})).status, 204);
+    const again = await login(app, 'new@test.local', 'long-enough-pass');
+    assert.equal(again.user.role, 'staff');
+    assert.ok(!again.user.permissions.includes('users:manage'));
+  });
+
+  test('the first account in an empty system becomes the admin', async () => {
+    await User.deleteMany({});
+    const first = await signUp(app, { name: 'Owner', email: 'owner@test.local', password: 'long-enough-pass' });
+    assert.equal(first.body.user.role, 'admin');
+    const second = await signUp(app, { name: 'Helper', email: 'helper@test.local', password: 'long-enough-pass' });
+    assert.equal(second.body.user.role, 'staff');
+  });
+
+  test('duplicate emails (any case) are rejected', async () => {
+    const res = await signUp(app, { name: 'Copy', email: 'STAFF@test.local', password: 'long-enough-pass' });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, 'DUPLICATE_EMAIL');
+  });
+
+  test('invalid input is rejected field by field and nothing is created', async () => {
+    const before = await User.countDocuments();
+    for (const [body, field] of [
+      [{ name: '', email: 'a@test.local', password: 'long-enough-pass' }, 'name'],
+      [{ name: 'A', email: 'not-an-email', password: 'long-enough-pass' }, 'email'],
+      [{ name: 'A', email: 'a@test.local', password: 'short' }, 'password'],
+    ]) {
+      const res = await signUp(app, body);
+      assert.equal(res.status, 400, field);
+      assert.ok(res.body.error.details.fields[field], field);
+    }
+    // A client cannot pick its own role.
+    const sneaky = await signUp(app, { name: 'A', email: 'sneaky@test.local', password: 'long-enough-pass', role: 'admin' });
+    assert.equal(sneaky.body.user.role, 'staff');
+    assert.equal(await User.countDocuments(), before + 1);
+  });
+
+  test('registration can be turned off', async () => {
+    const closed = makeApp({ allowRegistration: false });
+    assert.equal((await request(closed).get('/api/auth/options')).body.registration, false);
+    const res = await signUp(closed, { name: 'A', email: 'a@test.local', password: 'long-enough-pass' });
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error.code, 'REGISTRATION_CLOSED');
+    assert.equal((await request(app).get('/api/auth/options')).body.registration, true);
+  });
+
+  test('registration is rate limited per IP', async () => {
+    const limited = makeApp({ loginRateLimit: 2 });
+    for (let i = 0; i < 2; i++) await signUp(limited, { name: 'A', email: `r${i}@test.local`, password: 'long-enough-pass' });
+    const res = await signUp(limited, { name: 'A', email: 'r9@test.local', password: 'long-enough-pass' });
+    assert.equal(res.status, 429);
   });
 });
 

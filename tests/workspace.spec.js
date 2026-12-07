@@ -42,7 +42,7 @@ test.describe('authentication', () => {
 
     await page.getByLabel('Password', { exact: true }).fill(ADMIN.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 
     await page.getByTestId('account-menu').click();
     await page.getByRole('menuitem', { name: 'Sign out' }).click();
@@ -55,7 +55,7 @@ test.describe('authentication', () => {
     await login(page);
     await context.clearCookies();
     // The next API call gets 401 and the app returns to the login screen.
-    await page.getByRole('link', { name: 'Orders' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Orders' }).click();
     await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
     await expect(page.getByText(/sign in/i).first()).toBeVisible();
   });
@@ -67,7 +67,7 @@ test.describe('authentication', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type(ADMIN.password);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     // Skip link is the first focusable element in the workspace.
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
@@ -77,12 +77,12 @@ test.describe('authentication', () => {
 test.describe('permissions', () => {
   test('staff can work with products and orders but cannot delete or manage users', async ({ page }) => {
     await login(page, STAFF);
-    await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
     await expect(page.getByTestId('product-card').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add product' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Delete / })).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Team' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save settings' })).toHaveCount(0);
     await expect(page.getByText('You are signed in as')).toContainText('staff');
@@ -93,10 +93,10 @@ test.describe('permissions', () => {
 
   test('admin sees team management and delete controls', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
     await expect(page.getByText('staff@e2e.test')).toBeVisible();
-    await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
     await page.getByRole('button', { name: 'Table layout' }).click();
     await expect(page.getByRole('button', { name: /^Delete / }).first()).toBeVisible();
   });
@@ -105,7 +105,7 @@ test.describe('permissions', () => {
 test.describe('products', () => {
   test('create, edit and delete persist across reloads', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
     await page.getByRole('button', { name: 'Add product' }).click();
     await page.getByLabel('Name', { exact: true }).fill('E2E Desk Lamp');
     await page.getByLabel('SKU', { exact: true }).fill('e2e lamp 1');
@@ -146,7 +146,7 @@ test.describe('products', () => {
 
   test('duplicate SKU and invalid numbers are rejected with clear messages', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
     await page.getByRole('button', { name: 'Add product' }).click();
     await page.getByLabel('Name', { exact: true }).fill('Duplicate');
     await page.getByLabel('SKU', { exact: true }).fill('elec-wbh-001');
@@ -163,7 +163,7 @@ test.describe('products', () => {
 
   test('filtering, sorting, pagination and CSV export use the server', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
     await expect(page.getByText('10 products')).toBeVisible();
     await expect(page.getByText('Page 1 of 1')).toHaveCount(0);
 
@@ -172,7 +172,7 @@ test.describe('products', () => {
     await expect(page.getByTestId('product-card')).toContainText('Indoor Plant Set');
 
     await page.getByLabel('Filter by stock status').selectOption('all');
-    await page.getByLabel('Filter by category').selectOption({ label: '💻 Electronics' });
+    await page.getByLabel('Filter by category').selectOption({ label: 'Electronics' });
     await page.getByLabel('Sort products').selectOption('-price');
     await expect(page.getByTestId('product-card')).toHaveCount(3);
     await expect(page.getByTestId('product-card').first()).toContainText('Smart Watch Pro');
@@ -215,7 +215,7 @@ test.describe('products', () => {
 test.describe('inventory and orders', () => {
   test('stock adjustments persist and are recorded', async ({ page }) => {
     await login(page, STAFF);
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
     const row = inventoryRow(page, 'HOM-IPS-004');
     await expect(row.getByTestId('stock-value')).toHaveText('8 units');
     await row.getByRole('button', { name: 'Add 5 units of Indoor Plant Set' }).click();
@@ -238,16 +238,33 @@ test.describe('inventory and orders', () => {
   });
 
   test('multi-item order reserves stock, advances status and cancellation restores stock', async ({ page }) => {
+    // Sample photos live on the internet; stub them so the test does not depend on a connection.
+    await page.route('https://images.unsplash.com/**', (route) =>
+      route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' })
+    );
     await login(page);
-    await page.getByRole('link', { name: 'Orders' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Orders' }).click();
     await page.getByRole('button', { name: 'New order' }).click();
     await page.getByLabel('Customer name').fill('Playwright Buyer');
     await page.getByLabel('Customer email').fill('buyer@e2e.test');
     await page.getByLabel('Delivery address').fill('1 Test Street');
-    await page.getByLabel('Product for line 1').selectOption({ label: 'Yoga Mat Premium — $59.99 (200 in stock)' });
+    // The picker shows a photo next to each product; search narrows it and Escape closes only the list.
+    await page.getByRole('button', { name: 'Product for line 1' }).click();
+    const yoga = page.getByRole('option', { name: /Yoga Mat Premium/ });
+    await expect(yoga.locator('img')).toHaveAttribute('src', /^https:/);
+    await page.keyboard.press('Escape');
+    await expect(yoga).toHaveCount(0);
+    await expect(page.getByLabel('Customer name')).toHaveValue('Playwright Buyer');
+    await page.getByRole('button', { name: 'Product for line 1' }).click();
+    await page.getByLabel('Search products').fill('spt-ymp');
+    await expect(page.getByRole('dialog').getByRole('option')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    const line1 = page.getByRole('button', { name: 'Product for line 1: Yoga Mat Premium, $59.99, 200 in stock' });
+    await expect(line1.locator('img')).toHaveCount(1);
     await page.getByLabel('Quantity for line 1').fill('2');
     await page.getByRole('button', { name: 'Add item' }).click();
-    await page.getByLabel('Product for line 2').selectOption({ label: 'Artisan Coffee Beans — $19.99 (300 in stock)' });
+    await page.getByRole('button', { name: 'Product for line 2' }).click();
+    await page.getByRole('option', { name: /Artisan Coffee Beans/ }).click();
     await page.getByLabel('Quantity for line 2').fill('3');
     await expect(page.getByText('$179.95')).toBeVisible(); // 2×59.99 + 3×19.99
     await page.getByRole('button', { name: 'Create order' }).click();
@@ -257,11 +274,11 @@ test.describe('inventory and orders', () => {
     await expect(row).toContainText('$179.95');
     await expect(row).toContainText(/ORD-\d{4}-\d{4}/);
 
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
     await expect(inventoryRow(page, 'SPT-YMP-005').getByTestId('stock-value')).toHaveText('198 units');
     await expect(inventoryRow(page, 'FOD-ACB-008').getByTestId('stock-value')).toHaveText('297 units');
 
-    await page.getByRole('link', { name: 'Orders' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Orders' }).click();
     const order = page.getByTestId('order-row').filter({ hasText: 'Playwright Buyer' });
     await order.getByRole('button', { name: /^Start processing: ORD-/ }).click();
     await expect(order.getByTestId('order-status')).toContainText('Processing');
@@ -271,14 +288,14 @@ test.describe('inventory and orders', () => {
     await expect(order.getByTestId('order-status')).toContainText('Cancelled');
 
     await page.reload();
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
     await expect(inventoryRow(page, 'SPT-YMP-005').getByTestId('stock-value')).toHaveText('200 units');
     await expect(inventoryRow(page, 'FOD-ACB-008').getByTestId('stock-value')).toHaveText('300 units');
   });
 
   test('delivered orders offer no cancel action', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Orders' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Orders' }).click();
     const delivered = page.getByTestId('order-row').filter({ hasText: 'Maria Santos' });
     await expect(delivered.getByTestId('order-status')).toContainText('Delivered');
     await expect(delivered.getByRole('button', { name: /^Cancel / })).toHaveCount(0);
@@ -295,6 +312,7 @@ test.describe('dashboard', () => {
     const stats = page.getByTestId('dashboard-stats');
     await expect(stats).toContainText('$1,009.84', { timeout: 10_000 });
     await expect(stats).toContainText('Orders');
+    await page.getByRole('navigation').getByRole('link', { name: 'Analytics' }).click();
     await expect(page.getByText('Best month')).toBeVisible();
   });
 });
@@ -302,7 +320,7 @@ test.describe('dashboard', () => {
 test.describe('optimistic updates', () => {
   test('a rejected stock change is rolled back without touching other rows', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
     await expect(inventoryRow(page, 'SPT-RSE-010').getByTestId('stock-value')).toHaveText('45 units');
 
     await page.route('**/api/products/*/adjustments', (route) =>
@@ -318,7 +336,7 @@ test.describe('optimistic updates', () => {
 
   test('an ambiguous network failure is retried with the same key, then reconciled with the server', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Inventory' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
     const keys = [];
     let calls = 0;
     await page.route('**/api/products/*/adjustments', async (route) => {
@@ -347,7 +365,7 @@ test.describe('optimistic updates', () => {
 test.describe('loading states', () => {
   test('fast responses show no loader; 1–10 s shows a skeleton; >10 s shows an honest indeterminate state', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Analytics' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Analytics' }).click();
     await expect(page.getByText('Average Order Value')).toBeVisible();
     await expect(page.getByTestId('skeleton')).toHaveCount(0);
 
@@ -381,13 +399,14 @@ test.describe('loading states', () => {
 test.describe('mobile layout', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('navigation drawer and no horizontal scrolling', async ({ page }) => {
+  test('bottom navigation and no horizontal scrolling', async ({ page }) => {
     await login(page);
-    await expect(page.getByRole('link', { name: 'Products' })).toBeHidden();
-    await page.getByRole('button', { name: 'Open navigation' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.getByRole('link', { name: 'Orders' }).click();
+    // Daily screens are one tap away; the rest open from More.
+    await page.getByRole('navigation').getByRole('link', { name: 'Orders' }).click();
     await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('dialog').getByRole('link', { name: 'Analytics' }).click();
+    await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     for (const path of ['/', '/signin', '/app', '/app/products', '/app/inventory', '/app/orders', '/app/analytics', '/app/settings']) {
       await page.goto(path);

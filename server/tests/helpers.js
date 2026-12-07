@@ -31,6 +31,7 @@ export function makeApp(overrides = {}) {
     sessionTtlMinutes: 60,
     loginRateLimit: 1000,
     allowDevReset: true,
+    allowRegistration: true,
     serveClient: false,
     corsOrigins: [],
     trustProxy: '',

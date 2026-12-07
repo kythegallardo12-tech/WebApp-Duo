@@ -12,7 +12,7 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 
 test('reversed successful stock requests show the final database quantity', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('link', { name: 'Inventory' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
   const row = page.getByTestId('inventory-row').filter({ hasText: 'ELEC-UCA-009' });
   await expect(row.getByTestId('stock-value')).toHaveText('95 units');
   const firstArrived = deferred(), releaseFirst = deferred(), secondCommitted = deferred();
@@ -34,32 +34,32 @@ test('reversed successful stock requests show the final database quantity', asyn
 });
 
 test('fresh product page results replace inactive local cache values', async ({ page }) => {
-  await signIn(page); await page.getByRole('link', { name: 'Products' }).click();
+  await signIn(page); await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
   const card = page.getByTestId('product-card').filter({ hasText: 'Yoga Mat Premium' });
   await expect(card).toContainText('$59.99');
   const me = await (await page.request.get('/api/auth/me')).json();
   const product = (await (await page.request.get('/api/products?q=SPT-YMP-005')).json()).items[0];
   const update = await page.request.patch('/api/products/' + product.id, { headers: { 'X-CSRF-Token': me.csrfToken }, data: { price: 12.34, version: product.version } });
   expect(update.ok()).toBeTruthy();
-  await page.getByLabel('Filter by category').selectOption({ label: '⚽ Sports' });
+  await page.getByLabel('Filter by category').selectOption({ label: 'Sports' });
   await expect(card).toContainText('$12.34');
   await expect(card).not.toContainText('$59.99');
 });
 
 test('business currency and low-stock notification preference affect the workspace', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('link', { name: 'Inventory' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
   await expect(page.getByTestId('low-stock-alert')).toBeVisible();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Currency code').fill('PHP');
   await page.getByLabel('Show low-stock alerts on the inventory page').uncheck();
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByText('Business settings were updated.')).toBeVisible();
-  await page.getByRole('link', { name: 'Inventory' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Inventory' }).click();
   await expect(page.getByTestId('low-stock-count')).toHaveText('1');
   await expect(page.getByTestId('low-stock-alert')).toHaveCount(0);
   await expect(page.getByTestId('inventory-row').filter({ hasText: 'ELEC-UCA-009' })).toContainText('₱44.99');
-  await page.getByRole('link', { name: 'Products' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Products' }).click();
   await expect(page.getByTestId('product-card').filter({ hasText: 'Smart Watch Pro' })).toContainText('₱299.99');
   await page.getByRole('button', { name: 'Add product' }).click();
   await expect(page.getByLabel('Price (₱)', { exact: true })).toBeVisible();

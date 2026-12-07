@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import useStore from '../store/useStore';
-import { formatMoney, currencySymbol } from '../utils/currency';
+import { formatMoney, currencySymbol } from '../lib/format';
 
 export function useCurrency() {
   const currency = useStore(s => s.settings?.currency || 'USD');

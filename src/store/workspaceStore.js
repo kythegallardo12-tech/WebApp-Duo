@@ -121,11 +121,9 @@ export function createWorkspaceStore({ client = api, retry = withRetry, storage 
       orders: [], ordersStatus: 'idle', ordersError: null,
       categories: [], settings: null, pending: {}, entitySeq: {}, dataVersion: 0,
       sync: { inFlight: 0, error: null, lastSavedAt: null },
-      sidebarOpen: true, mobileNavOpen: false, productView: 'grid', toasts: [], searchQuery: '',
-      toggleSidebar: () => set(s => ({ sidebarOpen: !s.sidebarOpen })),
+      mobileNavOpen: false, productView: 'grid', toasts: [],
       setMobileNav: mobileNavOpen => set({ mobileNavOpen }),
       setProductView: productView => set({ productView }),
-      setSearchQuery: searchQuery => set({ searchQuery }),
       clearSyncError: () => set(s => ({ sync: { ...s.sync, error: null } })),
       addToast: toast => {
         const id = 't' + ++toastSeq;
@@ -138,7 +136,7 @@ export function createWorkspaceStore({ client = api, retry = withRetry, storage 
         generation++; productFetchSeq++; orderFetchSeq++; categoryFetchSeq++; settingsFetchSeq++;
         set(s => ({
           products: [], orders: [], categories: [], settings: null, productsStatus: 'idle', ordersStatus: 'idle',
-          productsError: null, ordersError: null, pending: {}, entitySeq: {}, toasts: [], searchQuery: '', mobileNavOpen: false,
+          productsError: null, ordersError: null, pending: {}, entitySeq: {}, toasts: [], mobileNavOpen: false,
           dataVersion: s.dataVersion + 1, sync: { inFlight: 0, error: null, lastSavedAt: null },
         }));
       },
@@ -307,5 +305,5 @@ export function createWorkspaceStore({ client = api, retry = withRetry, storage 
         }
       },
     };
-  }, { name: 'stockflow-ui-preferences', storage, partialize: s => ({ sidebarOpen: s.sidebarOpen, productView: s.productView }) }));
+  }, { name: 'stockflow-ui-preferences', storage, partialize: s => ({ productView: s.productView }) }));
 }

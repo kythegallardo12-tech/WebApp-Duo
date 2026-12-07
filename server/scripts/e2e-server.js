@@ -49,6 +49,7 @@ const app = createApp({
   sessionTtlMinutes: 60,
   loginRateLimit: 1000,
   allowDevReset: true,
+  allowRegistration: true,
   serveClient: true,
   corsOrigins: [],
   trustProxy: '',

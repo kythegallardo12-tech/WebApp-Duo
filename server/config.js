@@ -19,6 +19,8 @@ export const config = {
   trustProxy: process.env.TRUST_PROXY || (env === 'production' ? '1' : ''),
   // Destructive "reset to sample data" endpoint. Never available in production.
   allowDevReset: process.env.ALLOW_DEV_RESET === 'true' && env !== 'production',
+  // Public self-service sign-up (POST /api/auth/register). New accounts join as staff.
+  allowRegistration: process.env.ALLOW_REGISTRATION !== 'false',
   serveClient: process.env.SERVE_CLIENT !== 'false',
 };
 

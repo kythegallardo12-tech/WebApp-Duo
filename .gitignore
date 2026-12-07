@@ -32,3 +32,6 @@ dist-ssr
 test-results/
 playwright-report/
 blob-report/
+
+# Local dev database (npm run dev:db)
+.data/
